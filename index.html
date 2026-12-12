@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bot fleet dashboard</title>
+<style>
+:root{--bg:#f7f7f8;--card:#fff;--text:#1d1d1f;--muted:#6b6b70;--border:#e2e2e6;--accent:#2f6fed;--ok:#1a7f37;--bar:#2f6fed}
+@media (prefers-color-scheme:dark){:root{--bg:#111113;--card:#1b1b1f;--text:#ececf0;--muted:#9a9aa2;--border:#2e2e34;--accent:#6f9bff;--ok:#4cc26b;--bar:#6f9bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px}
+.muted{color:var(--muted)}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.stat .v{font-size:28px;font-weight:600}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input[type=search]{flex:1 1 220px;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+button{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:6px 10px}
+button.on{border-color:var(--accent);color:var(--accent)}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13px}
+.st-active{color:var(--ok);font-weight:600}
+.st-paused{color:var(--muted)}
+.copy{display:flex;gap:6px;align-items:center}
+select{max-width:190px;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.bar{height:10px;border-radius:6px;background:var(--bar);width:100%}
+.barrow{display:grid;grid-template-columns:110px 1fr 50px;gap:10px;align-items:center}
+ul,ol{margin:0;padding-left:20px}
+li{margin:4px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 14px}
+dt{font-weight:600}
+dd{margin:0}
+footer{margin-top:22px;color:var(--muted);font-size:13px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<h1>Bot fleet dashboard</h1>
+<p class="muted">Every bot, its job, status and schedule, plus ready-made instructions to copy.</p>
+
+<div class="stats">
+  <div class="stat"><div class="muted">This week's usage</div><div class="v">0%</div><div class="muted">Resets Sat 19 Dec 2026, 11:41 IST</div></div>
+  <div class="stat"><div class="muted">Usage by bot this week</div><div class="barrow" style="margin-top:8px"><span>dr eggbot</span><div class="bar"></div><span>100%</span></div><div class="muted">Only bot with recorded usage; total rounds to 0%</div></div>
+  <div class="stat"><div class="muted">Active bots</div><div class="v">11</div><div class="muted">12 paused, none deleted</div></div>
+</div>
+
+<section>
+<h2>Past weeks</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Week</th><th>Headline</th><th>Top bots</th><th>What drove it</th></tr></thead>
+<tbody>
+<tr><td>Past week: 21–28 Nov</td><td>Usage ran out before the week ended</td><td>Grok Bot 57%, GTA Clipping 21%, Flow Studio 8%, Whatsapp bot 7%</td><td>The main bot built videos itself and ran big builds; clipping setup.</td></tr>
+<tr><td>Past week: 5–8 Dec</td><td>92.4% used by Tue 8 Dec</td><td>Grok Bot 78%, Untold Futures 11%, Amazon Manager 7%, all routines about 5%</td><td>Monday's image batch (50 AI photos) plus catalogue PDFs used 50% of that week. Most of the main bot's use was chat.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>All bots</h2>
+<div class="toolbar">
+  <input type="search" id="q" placeholder="Search bots, jobs, routines" aria-label="Search bots">
+  <button class="f on" data-f="all">All</button>
+  <button class="f" data-f="Active">Active</button>
+  <button class="f" data-f="Paused">Paused</button>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th>Bot</th><th>Job</th><th>Status</th><th>Routines</th><th>Ask it for</th><th>Copy instruction</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p class="muted" id="count"></p>
+</section>
+
+<div class="grid2">
+<section>
+<h2>Where to send what</h2>
+<dl>
+<dt>Work accounts</dt><dd>The dedicated work system first.</dd>
+<dt>Heavy builds</dt><dd>claude cli mediator, which hands them to local Claude on your Mac.</dd>
+<dt>Status</dt><dd>Grok Bot: decisions, approvals and the weekday evening status. Grok Bot is last for heavy work.</dd>
+<dt>3D shop</dt><dd>Instagram to 3D Studio; listings to Amazon Manager; competitor checks to Amazon Researcher.</dd>
+<dt>Customers</dt><dd>Whatsapp bot.</dd>
+<dt>Bills</dt><dd>money And Admin.</dd>
+<dt>Content</dt><dd>Untold Futures, one script per ask.</dd>
+<dt>Jobs</dt><dd>hire-bot.</dd>
+<dt>Review</dt><dd>Bot Critic, public posts only, when you ask.</dd>
+<dt>Bots</dt><dd>dr eggbot: new bots, fleet changes, usage audits.</dd>
+<dt>Images and video</dt><dd>You render. Bots write prompts only.</dd>
+</dl>
+</section>
+<section>
+<h2>Fleet rules</h2>
+<ul>
+<li>One approval from you is enough; no bot asks twice.</li>
+<li>No bot makes videos or images. Bots write prompts only, and you render.</li>
+<li>Heavy builds go to local Claude through claude cli mediator.</li>
+<li>No bot-to-bot FYIs; bots batch everything into one message.</li>
+<li>Routines run at most daily and stay quiet when nothing changed.</li>
+<li>Pause or hide a bot, never delete it.</li>
+<li>Work accounts go to the dedicated work system, hard work to local Claude, Grok Bot last.</li>
+</ul>
+</section>
+</div>
+
+<section>
+<h2>Weekly check, every Monday</h2>
+<ol>
+<li>Usage so far this week, and which bot leads. If one chat job is taking a big share, move it to local Claude.</li>
+<li>Any paused bot that used usage or ran a routine. It should be at zero.</li>
+<li>Routines running more than daily, or bots pinging each other. Space them out or stop it.</li>
+</ol>
+</section>
+
+<footer>Snapshot as of 12 Dec 2026 23:17 IST. Figures are not live.</footer>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const A="Active",P="Paused";
+const bots=[
+["Grok Bot","Chief of staff: status and approvals",A,"Weekday evening status; daily money watch (about 3 a week); Sunday learning review; Sunday inbox cleanup","Decisions, approvals, the evening status"],
+["3D Studio","Instagram content for the live 3D shop",A,"At most 1 routine a day","Post packs, captions, prompts"],
+["Whatsapp bot","Customer messages",A,"Nightly supplier settlement","Customer replies, supplier settlement"],
+["money And Admin","Bills and admin, kept quiet",A,"None listed","Bills and admin checks"],
+["claude cli mediator","Sends heavy builds to local Claude on your Mac",A,"None","Photo batches, PDFs, bulk uploads"],
+["Amazon Manager","Marketplace listings",A,"None listed","One product per listing request"],
+["Amazon Researcher","Competitor research before listings",A,"None listed","Competitor checks for a product"],
+["Untold Futures","Content scripts and the YouTube insights channel",A,"Research batch Mondays only","One script per ask"],
+["hire-bot","Job and application-form help",A,"Job-board refresh Mondays only","Applications, form answers"],
+["Bot Critic","Reviews public and customer-facing posts",A,"Weekly lessons report","A review, only when you ask"],
+["dr eggbot","Designs bots and audits usage",A,"transcript-healthcheck and routine-healthcheck, both paused","A new bot, a usage audit"],
+["GTA Clipping Channel Manager","Clipping channel; stalled",P,"Paused","Nothing while paused"],
+["Flow Studio","Reel and video prompts",P,"Paused","Nothing while paused"],
+["Deputy","Assistant work, merged into Grok Bot",P,"Paused","Nothing while paused"],
+["General task executor","General tasks, merged into Grok Bot",P,"Paused","Nothing while paused"],
+["task manager","Task tracking, merged into Grok Bot",P,"Paused","Nothing while paused"],
+["Daily Habits CMO","Habit brand marketing; project on hold",P,"Paused","Nothing while paused"],
+["daily Habits Sales","Habit brand sales; project on hold",P,"Paused","Nothing while paused"],
+["Instagram manager","Instagram management",P,"Paused","Nothing while paused"],
+["Crazy Idea Brainstormer","Idea brainstorming",P,"Paused","Nothing while paused"],
+["Monday Reel Ideas","Weekly reel ideas",P,"Paused","Nothing while paused"],
+["pages","Pages work",P,"Paused","Nothing while paused"],
+["n8n connector","Workflow automation",P,"Paused","Nothing while paused"]
+];
+const instr=[
+["Pause","Pause all your routines and stay quiet until I message you."],
+["Resume","Resume your routines."],
+["Status","Give me a 3-line status: last output, routines, anything waiting on me."],
+["Quiet mode","Stay quiet unless a decision is needed; no bot-to-bot FYIs."]
+];
+const tb=document.getElementById("rows");
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+bots.forEach((b,i)=>{
+  const tr=document.createElement("tr");
+  tr.dataset.s=b[2];tr.dataset.t=b.join(" ").toLowerCase();
+  const opts=instr.map((x,j)=>'<option value="'+j+'">'+x[0]+'</option>').join("");
+  tr.innerHTML="<td><strong>"+esc(b[0])+"</strong></td><td>"+esc(b[1])+"</td><td class='"+(b[2]===A?"st-active":"st-paused")+"'>"+b[2]+"</td><td>"+esc(b[3])+"</td><td>"+esc(b[4])+"</td><td><div class='copy'><select aria-label='Instruction for "+esc(b[0])+"'>"+opts+"</select><button data-i='"+i+"'>Copy</button></div></td>";
+  tb.appendChild(tr);
+});
+let filter="all";
+function apply(){
+  const q=document.getElementById("q").value.trim().toLowerCase();let n=0;
+  [...tb.rows].forEach(r=>{const ok=(filter==="all"||r.dataset.s===filter)&&(!q||r.dataset.t.includes(q));r.hidden=!ok;if(ok)n++});
+  document.getElementById("count").textContent=n+" of "+bots.length+" bots shown";
+}
+document.getElementById("q").addEventListener("input",apply);
+document.querySelectorAll(".f").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.f;document.querySelectorAll(".f").forEach(x=>x.classList.toggle("on",x===b));apply()}));
+apply();
+let tt;
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1800)}
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){
+    const ta=document.createElement("textarea");ta.value=s;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand("copy")}catch(_){}document.body.removeChild(ta);return ok}
+}
+tb.addEventListener("click",async e=>{
+  const btn=e.target.closest("button[data-i]");if(!btn)return;
+  const b=bots[+btn.dataset.i];const sel=btn.parentElement.querySelector("select");
+  const text=b[0]+": "+instr[+sel.value][1];
+  toast((await copyText(text))?"Copied: "+text:"Copy failed; select the text manually");
+});
+</script>
+</body>
+</html>
